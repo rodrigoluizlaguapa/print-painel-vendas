@@ -9,10 +9,17 @@ ARQUIVO_SAIDA = "painel_vendas.png"
 def tirar_print():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 1920, "height": 1080})
+        # 1. Largura menor (1280) remove as bordas brancas excessivas
+        # 2. device_scale_factor=2 dobra a nitidez (qualidade Retina/HD)
+        page = browser.new_page(
+            viewport={"width": 1280, "height": 1150},
+            device_scale_factor=2
+        )
         page.goto(URL, wait_until="networkidle")
-        page.wait_for_timeout(3000) # Garante carregamento completo
-        page.screenshot(path=ARQUIVO_SAIDA, full_page=True)
+        page.wait_for_timeout(3000)
+        
+        # full_page=False foca apenas no topo + tabela inteira (sem o gráfico de baixo)
+        page.screenshot(path=ARQUIVO_SAIDA, full_page=False)
         browser.close()
 
 def enviar_email():
