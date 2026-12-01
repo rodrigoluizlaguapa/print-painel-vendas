@@ -69,4 +69,11 @@ def montar_html(dados):
         tds = ""
         for i, celula in enumerate(linha):
             alinhamento = "left" if i == 0 else "center"
-            tds += f'<td style="padding: 10px 8
+            for i, celula in enumerate(linha):
+            alinhamento = "left" if i == 0 else "center"
+            estilo_td = (
+                f"padding: 10px 8px; border-bottom: 1px solid #e5e7eb; "
+                f"text-align: {alinhamento}; vertical-align: middle;"
+            )
+            conteudo = formatar_celula(celula, i == 0)
+            tds += f'<td style="{estilo_td}">{conteudo}</td>'
