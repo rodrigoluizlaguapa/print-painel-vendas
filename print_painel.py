@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 
 URL = "https://storage.googleapis.com/bi-vendas-laguapa/index.html"
 
+
 def extrair_dados_painel():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -12,7 +13,6 @@ def extrair_dados_painel():
         page.goto(URL, wait_until="networkidle")
         page.wait_for_timeout(3000)
 
-        # Extrai título principal, subtítulo e todas as linhas da tabela
         dados = page.evaluate("""() => {
             const titulo = document.querySelector('h1, h2')?.innerText?.trim() || 'Painel de Vendas La Guapa';
             const tabela = document.querySelector('table');
@@ -29,6 +29,7 @@ def extrair_dados_painel():
         browser.close()
         return dados
 
+
 def formatar_celula(texto, eh_primeira_coluna=False):
     partes = [p.strip() for p in texto.split('\n') if p.strip()]
     if not partes:
@@ -37,18 +38,18 @@ def formatar_celula(texto, eh_primeira_coluna=False):
     principal = partes[0]
     subtexto = "<br>".join(partes[1:])
 
-    # Define cor para variações positivas/negativas
     cor = "#1f2937"
     if not eh_primeira_coluna:
         if principal.startswith("+"):
-            cor = "#15803d"  # Verde
+            cor = "#15803d"
         elif principal.startswith("-"):
-            cor = "#b91c1c"  # Vermelho
+            cor = "#b91c1c"
 
     html = f'<div style="font-weight: bold; color: {cor}; font-size: 13px;">{principal}</div>'
     if subtexto:
         html += f'<div style="font-size: 11px; color: #6b7280; margin-top: 2px;">{subtexto}</div>'
     return html
+
 
 def montar_html(dados):
     linhas = dados["linhas"]
@@ -103,3 +104,30 @@ def montar_html(dados):
       </body>
     </html>
     """
+
+
+def enviar_email(html_corpo):
+    remetente = os.environ["EMAIL_REMETENTE"]
+    senha = os.environ["EMAIL_SENHA"]
+    destinatario = os.environ["EMAIL_DESTINATARIO"]
+
+    msg = EmailMessage()
+    msg["Subject"] = "Painel de Vendas La Guapa - Atualização Diária"
+    msg["From"] = remetente
+    msg["To"] = destinatario
+    msg.set_content(f"Visualize o painel completo em: {URL}")
+    msg.add_alternative(html_corpo, subtype="html")
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        smtp.login(remetente, senha)
+        smtp.send_message(msg)
+
+
+if __name__ == "__main__":
+    print("1. A abrir o painel e a extrair os dados...", flush=True)
+    dados = extrair_dados_painel()
+    print(f"2. Linhas encontradas na tabela: {len(dados['linhas'])}", flush=True)
+    html = montar_html(dados)
+    print("3. A enviar e-mail...", flush=True)
+    enviar_email(html)
+    print("4. E-mail enviado com sucesso!", flush=True)
